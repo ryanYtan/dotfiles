@@ -81,10 +81,28 @@ Then point Claude Code at it in `~/.claude/settings.json`:
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.claude/statusline.sh"
+    "command": "~/.claude/statusline.sh",
+    "refreshInterval": 30
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r \".session_id // empty\" | { read -r s; [ -n \"$s\" ] && mkdir -p ~/.claude/last-prompt && date +%s > ~/.claude/last-prompt/\"$s\"; find ~/.claude/last-prompt -type f -mtime +14 -delete; } 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
   }
 }
 ```
+
+The `UserPromptSubmit` hook records when you last prompted each session, and
+the status line shows it as e.g. `last prompt 2h15m ago (10:51)` — handy with
+many tabs open. `refreshInterval` keeps that counter ticking while idle. Both
+are optional; without them the line simply omits the "last prompt" part.
 
 Requires `jq` (`brew install jq`). Restart Claude Code (or run `/statusline`)
 to pick it up.

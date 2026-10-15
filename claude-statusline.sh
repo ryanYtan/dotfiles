@@ -15,15 +15,15 @@
 #   .rate_limits.seven_day.used_percentage  -> 7d weekly usage (subscribers)
 #   .rate_limits.five_hour.resets_at        -> 5h window reset (unix epoch secs)
 #   .rate_limits.seven_day.resets_at        -> 7d window reset (unix epoch secs)
+#   .session_id                           -> looks up ~/.claude/last-prompt/<id>,
+#                                            written by a UserPromptSubmit hook
 
 input=$(cat)
 now=$(date +%s)
 
-# formats seconds-until-reset as e.g. "2h14m" / "35m" / "3d4h"
-fmt_reset() {
-  local resets_at="$1"
-  [ -z "$resets_at" ] && return
-  local delta=$((resets_at - now))
+# formats a duration in seconds as e.g. "2h14m" / "35m" / "3d4h"
+fmt_dur() {
+  local delta="$1"
   [ "$delta" -lt 0 ] && delta=0
   local d=$((delta / 86400))
   local h=$(((delta % 86400) / 3600))
@@ -37,10 +37,24 @@ fmt_reset() {
   fi
 }
 
+# formats seconds-until-reset of a unix epoch timestamp
+fmt_reset() {
+  [ -z "$1" ] && return
+  fmt_dur $(($1 - now))
+}
+
 # ---- line 1: cwd -----------------------------------------------------
 cwd=$(echo "$input" | jq -r '.cwd // .workspace.current_dir // empty')
 dir=$(echo "$cwd" | sed "s|^$HOME|~|")
 [ -z "$dir" ] && dir="?"
+
+# ---- line 1: time since last prompt -------------------------------------
+session_id=$(echo "$input" | jq -r '.session_id // empty')
+ago_str=""
+if [ -n "$session_id" ] && [ -f "$HOME/.claude/last-prompt/$session_id" ]; then
+  last=$(cat "$HOME/.claude/last-prompt/$session_id")
+  [ -n "$last" ] && ago_str="last prompt $(fmt_dur $((now - last))) ago ($(date -r "$last" +%H:%M))"
+fi
 
 # ---- line 2: context window usage -------------------------------------
 ctx_pct=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
@@ -87,7 +101,12 @@ fi
 DIR_COLOR='\033[2;36m'   # dim cyan
 CTX_COLOR='\033[2;33m'   # dim yellow
 USE_COLOR='\033[2;35m'   # dim magenta
+AGO_COLOR='\033[2;32m'   # dim green
 RESET='\033[0m'
 
-printf "${DIR_COLOR}%s${RESET}\n" "$dir"
+if [ -n "$ago_str" ]; then
+  printf "${DIR_COLOR}%s${RESET}  ${AGO_COLOR}%s${RESET}\n" "$dir" "$ago_str"
+else
+  printf "${DIR_COLOR}%s${RESET}\n" "$dir"
+fi
 printf "${CTX_COLOR}%s${RESET}  ${USE_COLOR}%s${RESET}\n" "$ctx_str" "$usage_str"
