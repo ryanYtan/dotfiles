@@ -65,7 +65,6 @@ augroup myCmds
     au!
     autocmd VimEnter * silent !echo -ne "\e[2 q"
 augroup END
-let g:airline_theme="alduin"
 
 """ Set indentation based on currently open file
 let g:python_indent = {}
@@ -89,10 +88,14 @@ map q <Nop>
 if (has("termguicolors"))
     set termguicolors
 endif
-colorscheme slate
-highlight MatchParen cterm=underline ctermbg=black ctermfg=white
-highlight MatchParen gui=underline guibg=black guifg=white
-highlight Search cterm=NONE ctermfg=black ctermbg=yellow
+" Alpenglow comes from the themes repo. Fall back to slate where it isn't cloned.
+set runtimepath^=~/projects/themes/alpenglow/vim
+try
+    colorscheme alpenglow
+    let g:airline_theme="alpenglow"
+catch /^Vim\%((\a\+)\)\=:E185/
+    colorscheme slate
+endtry
 
 " upon opening the vim file, wait 100ms asynchronously and then undo all changes using :u0.  This is available in VIM 8.1+.  This gets rid of the letter g entry from the xterm/vim bug
 autocmd VimEnter * call timer_start(100, { tid -> execute(':u0')})

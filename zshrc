@@ -34,6 +34,17 @@ git config --global core.editor "vim"
 git config --global user.name "$GIT_USERNAME"
 git config --global user.email "$GIT_EMAIL"
 
+### Alpenglow colors for zsh-syntax-highlighting and zsh-autosuggestions
+# Windows Terminal supports true color but doesn't set COLORTERM.
+[[ -n $WT_SESSION && -z $COLORTERM ]] && export COLORTERM=truecolor
+THEMES_DIR="${THEMES_DIR:-$HOME/projects/themes}"
+if [[ -f "$THEMES_DIR/alpenglow/zsh/alpenglow.zsh-theme" ]]; then
+    source "$THEMES_DIR/alpenglow/zsh/alpenglow.zsh-theme"
+    # Keep only the colors. The prompt is set below.
+    add-zsh-hook -d precmd _alpenglow_precmd
+    RPROMPT=''
+fi
+
 ### Prompt setup
 PROMPT='[%n]# %~
 %Bλ%b '

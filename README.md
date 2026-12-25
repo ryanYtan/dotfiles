@@ -8,6 +8,12 @@ you clone it elsewhere.
 git clone <this-repo-url> ~/Projects/dotfiles
 ```
 
+## Theme
+
+vim, tmux, and zsh use the Alpenglow colors from the `themes` repo, expected at
+`~/projects/themes`. Without it, they fall back to their default colors (vim
+uses `slate`).
+
 ## zshrc
 
 Symlink it into place, then edit the exports at the top for your own identity:
